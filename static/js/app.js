@@ -40,6 +40,7 @@ const elements = {
     activeFiltersList: document.getElementById('active-filters-list'),
     resetFiltersBtn: document.getElementById('reset-filters-btn'),
     clearFiltersBtn: document.getElementById('clear-filters-btn'),
+    exportCsvBtn: document.getElementById('export-csv-btn'),
     
     // States
     feedContainer: document.getElementById('feed-container'),
@@ -145,6 +146,9 @@ function setupEventListeners() {
     // Clear / Reset Filters
     elements.resetFiltersBtn.addEventListener('click', resetAllFilters);
     elements.clearFiltersBtn.addEventListener('click', resetAllFilters);
+
+    // Export CSV
+    elements.exportCsvBtn.addEventListener('click', exportToCSV);
 }
 
 // Set category filter helper
@@ -671,4 +675,59 @@ function showToast(message, type = 'success') {
         // Wait for slide transition to finish before removal
         setTimeout(() => toast.remove(), 300);
     }, 3000);
+}
+
+// Export CSV logic
+function exportToCSV() {
+    if (state.filteredItems.length === 0) {
+        showToast('No items to export', 'warning');
+        return;
+    }
+    
+    const headers = ['Date', 'Category', 'Direct Link', 'Description'];
+    
+    const rows = state.filteredItems.map(item => {
+        // Clean HTML tags to generate plain text description
+        const tempDiv = document.createElement('div');
+        tempDiv.innerHTML = item.html;
+        
+        // Clean up text double lines and extra spaces
+        const rawText = tempDiv.textContent || tempDiv.innerText || '';
+        const cleanText = rawText.replace(/\s+/g, ' ').trim();
+        
+        return [
+            item.date,
+            item.category,
+            item.link,
+            cleanText
+        ];
+    });
+    
+    // Format cells to comply with CSV specification (escaped quotes and commas)
+    const csvContent = [headers, ...rows].map(row => 
+        row.map(value => {
+            const escaped = String(value).replace(/"/g, '""');
+            if (escaped.includes(',') || escaped.includes('\n') || escaped.includes('"')) {
+                return `"${escaped}"`;
+            }
+            return escaped;
+        }).join(',')
+    ).join('\n');
+    
+    // Trigger file download in browser
+    try {
+        const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement('a');
+        link.setAttribute('href', url);
+        link.setAttribute('download', `bigquery_release_notes_${new Date().toISOString().split('T')[0]}.csv`);
+        link.style.visibility = 'hidden';
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+        showToast('CSV export successful!', 'success');
+    } catch (err) {
+        console.error('CSV download failed:', err);
+        showToast('Export failed', 'error');
+    }
 }

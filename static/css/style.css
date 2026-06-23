@@ -710,11 +710,11 @@ body {
     display: flex;
     align-items: center;
     gap: 8px;
-    opacity: 0;
+    opacity: 0.4;
     transition: opacity var(--transition-fast);
 }
 
-.release-card:hover .card-actions {
+.release-card:hover .card-actions, .card-actions:focus-within {
     opacity: 1;
 }
 
