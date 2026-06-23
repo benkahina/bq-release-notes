@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BigQuery Release Notes Tracker</title>
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;500&family=Inter:wght@300;400;500;600;700&family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- Google Material Symbols (Icons) -->
+    <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@24,400,0,0" rel="stylesheet" />
+    <!-- Custom CSS -->
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body class="dark-theme">
+    <div class="app-container">
+        <!-- Toast Notification Container -->
+        <div id="toast-container" class="toast-container"></div>
+
+        <!-- Sidebar / Navigation -->
+        <header class="navbar">
+            <div class="nav-left">
+                <div class="logo-container">
+                    <div class="logo-icon">
+                        <span class="material-symbols-outlined logo-svg">database_search</span>
+                    </div>
+                    <div class="logo-text">
+                        <h1>BigQuery</h1>
+                        <span>Release Tracker</span>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="nav-right">
+                <div class="cache-status-container">
+                    <span id="cache-badge" class="badge">Checking cache...</span>
+                    <span id="last-refreshed-time" class="refreshed-time">Never</span>
+                </div>
+                
+                <button id="theme-toggle" class="btn-icon" title="Toggle Light/Dark Theme" aria-label="Toggle light and dark theme">
+                    <span class="material-symbols-outlined">light_mode</span>
+                </button>
+
+                <button id="refresh-btn" class="btn-primary">
+                    <span id="refresh-icon" class="material-symbols-outlined">refresh</span>
+                    <span class="btn-text">Refresh Data</span>
+                </button>
+            </div>
+        </header>
+
+        <!-- Main Content Area -->
+        <main class="main-content">
+            <!-- Analytics / Dashboard Overview -->
+            <section class="stats-grid">
+                <div class="stat-card" data-category="all">
+                    <div class="stat-icon-wrapper all">
+                        <span class="material-symbols-outlined">analytics</span>
+                    </div>
+                    <div class="stat-info">
+                        <span class="stat-label">Total Updates</span>
+                        <h3 id="stat-total" class="stat-value">0</h3>
+                    </div>
+                </div>
+                <div class="stat-card" data-category="Feature">
+                    <div class="stat-icon-wrapper feature">
+                        <span class="material-symbols-outlined">featured_play_list</span>
+                    </div>
+                    <div class="stat-info">
+                        <span class="stat-label">Features</span>
+                        <h3 id="stat-features" class="stat-value">0</h3>
+                    </div>
+                </div>
+                <div class="stat-card" data-category="Announcement">
+                    <div class="stat-icon-wrapper announcement">
+                        <span class="material-symbols-outlined">campaign</span>
+                    </div>
+                    <div class="stat-info">
+                        <span class="stat-label">Announcements</span>
+                        <h3 id="stat-announcements" class="stat-value">0</h3>
+                    </div>
+                </div>
+                <div class="stat-card" data-category="Issue">
+                    <div class="stat-icon-wrapper issue">
+                        <span class="material-symbols-outlined">bug_report</span>
+                    </div>
+                    <div class="stat-info">
+                        <span class="stat-label">Issues & Deprecations</span>
+                        <h3 id="stat-issues" class="stat-value">0</h3>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Search and Filter Bar -->
+            <section class="controls-card">
+                <div class="search-box">
+                    <span class="material-symbols-outlined search-icon">search</span>
+                    <input type="text" id="search-input" placeholder="Search release notes by keywords, dates, or details..." autocomplete="off">
+                    <button id="clear-search" class="clear-btn" style="display: none;">
+                        <span class="material-symbols-outlined">close</span>
+                    </button>
+                </div>
+
+                <div class="filter-options">
+                    <div class="category-tabs" id="category-tabs">
+                        <button class="category-tab active" data-category="all">All</button>
+                        <button class="category-tab" data-category="Feature">Features</button>
+                        <button class="category-tab" data-category="Announcement">Announcements</button>
+                        <button class="category-tab" data-category="Issue">Issues</button>
+                        <button class="category-tab" data-category="Deprecation">Deprecations</button>
+                    </div>
+
+                    <div class="select-wrapper">
+                        <label for="timeframe-select" class="sr-only">Timeframe</label>
+                        <select id="timeframe-select" class="form-select">
+                            <option value="all">All Time</option>
+                            <option value="7">Last 7 Days</option>
+                            <option value="30">Last 30 Days</option>
+                            <option value="90">Last 90 Days</option>
+                        </select>
+                    </div>
+
+                    <div class="select-wrapper">
+                        <label for="sort-select" class="sr-only">Sort Order</label>
+                        <select id="sort-select" class="form-select">
+                            <option value="desc">Newest First</option>
+                            <option value="asc">Oldest First</option>
+                        </select>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Active Filters Indicators -->
+            <div id="active-filters" class="active-filters-container" style="display: none;">
+                <span class="active-filter-label">Active Filters:</span>
+                <div id="active-filters-list" class="active-filters-list"></div>
+                <button id="reset-filters-btn" class="btn-text-only">Reset All</button>
+            </div>
+
+            <!-- Feed Content (Release Notes List) -->
+            <section id="feed-container" class="feed-container">
+                <!-- Skeleton Loader (displayed during loading) -->
+                <div id="skeleton-loader" class="skeleton-loader">
+                    <div class="skeleton-date-group">
+                        <div class="skeleton-date"></div>
+                        <div class="skeleton-card"></div>
+                        <div class="skeleton-card"></div>
+                    </div>
+                    <div class="skeleton-date-group">
+                        <div class="skeleton-date"></div>
+                        <div class="skeleton-card"></div>
+                    </div>
+                </div>
+
+                <!-- Actual Feed Cards -->
+                <div id="feed-content" class="feed-content" style="display: none;"></div>
+
+                <!-- Empty State (displayed when no results match filters) -->
+                <div id="empty-state" class="empty-state" style="display: none;">
+                    <span class="material-symbols-outlined empty-icon">find_in_page</span>
+                    <h3>No matching release notes found</h3>
+                    <p>Try adjusting your search terms, changing the category, or expanding the timeframe.</p>
+                    <button id="clear-filters-btn" class="btn-secondary">Clear Filters</button>
+                </div>
+
+                <!-- Error State -->
+                <div id="error-state" class="error-state" style="display: none;">
+                    <span class="material-symbols-outlined error-icon">error</span>
+                    <h3>Something went wrong</h3>
+                    <p id="error-message">Could not load the release notes feed.</p>
+                    <button id="retry-btn" class="btn-secondary">
+                        <span class="material-symbols-outlined">replay</span> Retry
+                    </button>
+                </div>
+            </section>
+        </main>
+
+        <footer class="app-footer">
+            <p>BigQuery Release Notes Tracker &bull; Powered by Flask, Vanilla JS &amp; CSS &bull; Google Cloud RSS Feed</p>
+        </footer>
+    </div>
+
+    <!-- Custom JS -->
+    <script src="{{ url_for('static', filename='js/app.js') }}"></script>
+</body>
+</html>
